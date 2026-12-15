@@ -1,0 +1,22 @@
+# Passwords and API keys (only the empty template is shared)
+.env
+.env.*
+!.env.example
+
+# Real guest reviews stay private
+data/
+*.csv
+# Made-up example files are safe to share
+!examples/*.csv
+
+# Local records and logs
+*.db
+*.sqlite
+*.log
+logs/
+
+# Python and Jupyter files
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
