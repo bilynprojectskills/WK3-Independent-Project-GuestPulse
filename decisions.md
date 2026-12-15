@@ -58,8 +58,8 @@
 | LLM provider | OpenAI API with the key provided by the school. The key stays in `.env`. | Confirmed |
 | Model name | Ask the teacher which model the school key allows | Open, needed before Wednesday |
 | Coding agent | Claude Code, guided by `agents.md` | Confirmed |
-| Order of input checks | The hotel check runs first, so other hotels in the full Kaggle file are skipped, not reported as errors | Chosen while building. The owner can still change it. |
-| Problems per row | The checker reports the first problem it finds in a row | Chosen while building. The owner can still change it. |
+| Order of input checks | The hotel check runs first, so other hotels in the full Kaggle file are skipped, not reported as errors | Confirmed on 15 December 2026 |
+| Problems per row | The checker reports the first problem it finds in a row | Confirmed on 15 December 2026 |
 | Invalid example file | 8 rows: one per rejection rule, plus an original and its duplicate. An `expected_code` column holds the expected result. | Confirmed |
 | Example file format | Input examples are CSV, because the input system is a CSV file. LLM and output examples will be JSON. | Confirmed |
 | Trello connection | One made-up test card sent to the Security list and read back. Card ID `6b215499303d27933f4a657f`. | Done |
