@@ -45,14 +45,16 @@ Build these parts in this order. Do not start a part before the previous one wor
 | `decisions.md` | Decision log | Exists |
 | `.gitignore` | Files that stay private | Exists |
 | `src/input_validation.py` | Load the CSV, check the fields, create `review_id` | Exists |
-| `src/privacy.py` | Remove contact details and room numbers, check approval | Planned |
-| `src/llm_transform.py` | Prompt and LLM call | Planned |
-| `src/output_validation.py` | Check the LLM answer and the planned cards | Planned |
+| `src/privacy.py` | Remove contact details and room numbers, check approval | Exists |
+| `src/llm_transform.py` | Prompt and LLM call | Exists |
+| `src/output_validation.py` | Check the LLM answer and the planned cards | Exists |
 | `src/trello_client.py` | Mock and real Trello client | Exists |
-| `src/delivery_record.py` | Delivery record and duplicate control | Planned |
-| `src/integration.py` | Runs the full flow | Planned |
+| `src/delivery_record.py` | Delivery record and duplicate control | Exists |
+| `src/integration.py` | Runs the full flow | Exists |
+| `src/prompt_check.py` | Tests the prompt on made-up reviews with known answers | Exists |
+| `src/evaluate.py` | Accuracy test on the 30 hand-labelled reviews | Exists |
 | `tests/` | Offline tests | Exists |
-| `examples/` | Made-up examples | Exists (input files). LLM and output examples planned. |
+| `examples/` | Made-up examples | Exists (input files, approval sheet, prompt test cases, one LLM answer, one Trello result) |
 | `evidence/` | Results of successful and failed runs, without private data | Exists |
 | `requirements.txt` | Python packages | Exists |
 | `.env.example` | Names of environment variables, without values | Exists |
@@ -64,7 +66,7 @@ Update the State column when a file is created.
 
 Do not say that a command works until you have run it.
 
-Verified on 15 December 2026: setup, `python -m pytest` and `python -m src.trello_client --test-card`. The two `src.integration` commands are still planned.
+Verified on 15 December 2026: setup, `python -m pytest` and `python -m src.trello_client --test-card`. Verified on 16 December 2026: the `--dry-run` command below, and `--test-board` with the made-up examples and with one approved real review.
 
 Set up in Git Bash:
 

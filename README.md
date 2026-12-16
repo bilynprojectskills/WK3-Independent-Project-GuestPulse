@@ -1,8 +1,9 @@
 # WK3 Independent Project | GuestPulse
 
-GuestPulse reads hotel guest reviews, finds the complaints and creates a Trello card for the team that should look into each one.
+GuestPulse turns customer reviews into tasks for the right team. It finds the complaints in each review and creates a Trello card for the team that should look into each one.
 
-**Status:** Day 2. The input checks and the Trello connection work and are tested. The LLM step is not built yet.
+This project tests the idea on one hotel, using real Booking.com reviews.
+
 
 ## The problem
 
@@ -11,6 +12,12 @@ Hotels receive many written reviews. One review can contain praise and several c
 GuestPulse helps an operations manager answer one question:
 
 > Which hotel team should investigate this complaint, and what did the guest actually write?
+
+## Beyond hotels
+
+The same flow could work for any business that receives written reviews and has teams to act on them, for example an online shop, a retail chain or a restaurant. Only the categories and the team for each category would change.
+
+This is a future idea. This project builds and tests the hotel version only. See [Scope](#scope).
 
 ## Who uses it
 
@@ -27,6 +34,8 @@ GuestPulse helps an operations manager answer one question:
 | Output | Trello, through its API | Receives one card per complaint category |
 
 Between them, an LLM does one task: it lists the complaints in a review, each with a category and the guest's exact words. Python does everything else, including checks, routing, priorities and duplicate control.
+
+The LLM is OpenAI `gpt-5.4-mini`. One review costs about 580 tokens. The model was chosen by testing, see [evidence/day3_2026-12-16_prompt_tests.md](evidence/day3_2026-12-16_prompt_tests.md).
 
 The exact rules are in [contracts.md](contracts.md).
 
@@ -92,10 +101,10 @@ These targets were set on Day 1, before any code was written. The results are ad
 
 | Goal | How it is measured | Target | Result |
 |---|---|---|---|
-| Correct categories | 30 reviews are labelled by hand before the LLM sees them. A review counts as correct only when the LLM finds exactly the same categories. | At least 26 of 30 | Not tested yet |
-| Failures are handled | The six failure cases below are tested | 6 of 6 handled, and no invalid card in Trello | Not tested yet |
-| No duplicates | The same reviews are run twice | 0 new cards in the second run | Not tested yet |
-| Traceable cards | Every delivered card is checked | All cards have a review ID and a confirmed Trello card ID | Not tested yet |
+| Correct categories | 30 reviews are labelled by hand before the LLM sees them. A review counts as correct only when the LLM finds exactly the same categories. | At least 26 of 30 | **18 of 30 in two runs, target not met.** Safety checks held: no invented quotes, every review without a complaint recognised. See [evidence/day4_2026-12-16_evaluation.md](evidence/day4_2026-12-16_evaluation.md). |
+| Failures are handled | The six failure cases below are tested | 6 of 6 handled, and no invalid card in Trello | **6 of 6 handled** in automated tests and dry runs. All 5 cards sent so far were valid. See [evidence/day4_2026-12-16_failure_tests_and_dry_run.md](evidence/day4_2026-12-16_failure_tests_and_dry_run.md). |
+| No duplicates | The same reviews are run twice | 0 new cards in the second run | Passed on 4 reviews (3 made-up, 1 real): 0 new cards, 0 tokens. |
+| Traceable cards | Every delivered card is checked | All cards have a review ID and a confirmed Trello card ID | Passed on the 5 cards so far: each was read back from Trello with its delivery key |
 | Time saved | Minutes to sort 10 reviews by hand, compared with GuestPulse plus a person checking the result | No target. The difference is reported, even if GuestPulse is slower. | Not tested yet |
 
 A failed LLM call or a rejected LLM answer counts as incorrect. The 30 test reviews are not used to improve the prompt.
@@ -156,7 +165,25 @@ python -m src.trello_client --test-card
 
 Each run creates a new test card, so run it only once.
 
-The full integration (CSV to LLM to Trello) is planned for Day 3.
+Run the full flow (CSV, checks, privacy cleaning, LLM, answer check, Trello) with made-up reviews. It uses a fake LLM and a fake Trello, so it makes no internet calls and costs no tokens:
+
+```bash
+python -m src.integration --input examples/input_valid.csv --dry-run
+```
+
+Test the prompt on 17 made-up reviews with known answers. This calls OpenAI and costs about 10,000 tokens:
+
+```bash
+python -m src.prompt_check --model gpt-5.4-mini --cases examples/prompt_test_cases.json
+```
+
+Run with real OpenAI and the Trello test board. Only reviews marked `yes` in the approval sheet are sent:
+
+```bash
+python -m src.integration --input examples/input_valid.csv --test-board --approval examples/approval_examples.csv
+```
+
+A live run keeps a private delivery record in `data/delivery_record.json`, so running the same reviews again creates no new cards and makes no LLM calls. Results: [evidence/day3_2026-12-16_live_runs.md](evidence/day3_2026-12-16_live_runs.md).
 
 ## File map
 
@@ -167,10 +194,17 @@ The full integration (CSV to LLM to Trello) is planned for Day 3.
 | `agents.md` | Instructions for the coding agent |
 | `decisions.md` | Decision log |
 | `src/input_validation.py` | Loads the CSV, checks every row, creates `review_id` |
+| `src/privacy.py` | Removes contact details and room numbers, and creates the approval sheet |
+| `src/llm_transform.py` | The prompt and the LLM call, plus a fake LLM for tests |
+| `src/output_validation.py` | Checks the LLM answer, chooses the list and priority, builds the cards |
 | `src/trello_client.py` | Checks cards and sends them to Trello, or to a fake Trello in tests |
+| `src/delivery_record.py` | Remembers every sent card, so a second run creates no new cards |
+| `src/integration.py` | Runs the full flow from CSV to Trello |
+| `src/prompt_check.py` | Tests the prompt on made-up reviews with known answers |
+| `src/evaluate.py` | Measures accuracy on the 30 hand-labelled reviews |
 | `tests/` | Automated tests |
-| `examples/` | Made-up input examples |
-| `evidence/` | Results of test runs, without private data |
+| `examples/` | Made-up inputs, their approval sheet, prompt test cases, one real LLM answer and one real Trello result |
+| `evidence/` | Results of test runs, prompt tests and token use, without private data |
 | `requirements.txt` | Python packages with exact versions |
 | `.env.example` | Names of the settings, without values |
 

@@ -44,7 +44,7 @@ Card that was sent:
 
 `send_card` reports `DELIVERED` only because Trello returned a card ID and the same list ID that was requested.
 
-Screenshot of the terminal: `evidence/day2_trello_card.png`
+Screenshot of the terminal: `evidence/day2_2026-12-15_trello_card.png`
 
 ## 3. Read-back check (read-only)
 
@@ -70,3 +70,5 @@ The card was then requested from Trello by its ID.
 ## Known limit
 
 There is no delivery record yet, so running `--test-card` again would create a second test card. Duplicate control against delivered cards is planned for Thursday.
+
+*Update, 16 December 2026: the delivery record was built on Day 3, see [day3_2026-12-16_live_runs.md](day3_2026-12-16_live_runs.md). The `--test-card` check itself is still not recorded, so it should be run only once.*

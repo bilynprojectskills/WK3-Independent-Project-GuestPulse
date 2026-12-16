@@ -72,10 +72,20 @@ def result(status, message, card_id=None):
     return {"status": status, "card_id": card_id, "message": message}
 
 
+def find_in_cards(cards, delivery_key):
+    """Find the card whose description holds exactly this delivery key. Returns the card or None."""
+    wanted = "Delivery key: " + delivery_key
+    for card in cards:
+        for line in (card.get("desc") or "").splitlines():
+            if line.strip() == wanted:
+                return card
+    return None
+
+
 def send_card(card, sender, allowed_list_ids, wait_seconds=2):
     """Check the card, send it with the sender, and explain what happened.
 
-    sender is FakeTrello (for tests) or the real Trello client (step 3.4).
+    sender is FakeTrello (for tests) or RealTrello (the test board).
     Both have the same create_card() method, so this function works with either.
     """
     problems = check_card(card, allowed_list_ids)
@@ -124,6 +134,8 @@ class FakeTrello:
     """A pretend Trello for tests. It makes no internet calls.
 
     fail_with can be 401, 400, 429, 500, "timeout" or "no_id" to act out a failure.
+    "timeout_after_create" creates the card but gives no answer, like a real timeout
+    where the card exists anyway.
     fail_times limits how often it fails (for example 429 once, then success).
     """
 
@@ -141,6 +153,9 @@ class FakeTrello:
             failing = False
 
         if failing:
+            if self.fail_with == "timeout_after_create":
+                self.cards.append({"id": format(len(self.cards) + 1, "024x"), "idList": card["idList"], "name": card["name"], "desc": card["desc"]})
+                return None, None
             if self.fail_with == "timeout":
                 return None, None
             if self.fail_with == "no_id":
@@ -151,6 +166,10 @@ class FakeTrello:
         card_id = format(len(self.cards) + 1, "024x")
         self.cards.append({"id": card_id, "idList": card["idList"], "name": card["name"], "desc": card["desc"]})
         return 200, {"id": card_id, "idList": card["idList"]}
+
+    def find_card(self, delivery_key):
+        """Same as RealTrello.find_card: (200, card or None)."""
+        return 200, find_in_cards(self.cards, delivery_key)
 
 
 # The seven lists from the routing table in contracts.md.
@@ -187,9 +206,10 @@ class RealTrello:
     It has the same create_card() method as FakeTrello, so send_card() works with both.
     """
 
-    def __init__(self, api_key, token, timeout_seconds=15):
+    def __init__(self, api_key, token, board_id=None, timeout_seconds=15):
         # The key and token go in a header. They never appear in the web address or in logs.
         self.headers = {"Authorization": 'OAuth oauth_consumer_key="' + api_key + '", oauth_token="' + token + '"'}
+        self.board_id = board_id
         self.timeout_seconds = timeout_seconds
 
     def create_card(self, card):
@@ -211,6 +231,29 @@ class RealTrello:
         except ValueError:
             # Trello said OK but the answer was unreadable: send_card treats this as unknown.
             return 200, None
+
+    def find_card(self, delivery_key):
+        """Look for a card with this delivery key on the test board.
+
+        Used after a timeout, when a card may exist even though Trello did not answer.
+        Returns (200, card or None) when the board was read, or (None, None) when it could not be read.
+        """
+        try:
+            response = requests.get(
+                "https://api.trello.com/1/boards/" + self.board_id + "/cards",
+                headers=self.headers,
+                params={"fields": "id,idList,desc"},
+                timeout=self.timeout_seconds,
+            )
+        except requests.RequestException:
+            return None, None
+        if response.status_code != 200:
+            return None, None
+        try:
+            cards = response.json()
+        except ValueError:
+            return None, None
+        return 200, find_in_cards(cards, delivery_key)
 
 
 def make_test_card(list_id):
@@ -236,7 +279,7 @@ if __name__ == "__main__":
         trello = RealTrello(settings["TRELLO_API_KEY"], settings["TRELLO_TOKEN"])
         allowed = list(settings["list_ids"].values())
         card = make_test_card(settings["list_ids"]["Security"])
-        # Note: there is no delivery record yet, so running this again creates another test card.
+        # The test card is not kept in the delivery record, so running this again creates another test card.
         answer = send_card(card, trello, allowed)
         print("Status :", answer["status"])
         print("Card ID:", answer["card_id"])

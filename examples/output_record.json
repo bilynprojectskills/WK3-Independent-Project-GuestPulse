@@ -1,0 +1,42 @@
+{
+  "note": "Made-up review from examples/input_valid.csv, row 2. Real result of the live run on the Trello test board on 16 December 2026.",
+  "review_id": "e38bf4fdf41785904ce5f8e7b02bd6016011a0064fbcaca41cc35eb4d8297859",
+  "llm_model": "gpt-5.4-mini",
+  "tokens_used_for_3_reviews": 1722,
+  "cards": [
+    {
+      "category": "cleanliness",
+      "list": "Housekeeping",
+      "sent_to_trello": {
+        "idList": "6b1ff7ba3587ff074e4398f4",
+        "name": "[DEMO][Medium] Investigate: cleanliness",
+        "desc": "Review date: 2017-07-12\nCategory: cleanliness\nGuest wrote: \"The bathroom was dirty\"\nHistorical review. Check whether the problem still exists.\nDelivery key: e38bf4fdf41785904ce5f8e7b02bd6016011a0064fbcaca41cc35eb4d8297859:cleanliness"
+      },
+      "trello_answer": {
+        "status": "DELIVERED",
+        "card_id": "6b228431595619ec37bcc006"
+      },
+      "time": "2026-12-16T13:29:37"
+    },
+    {
+      "category": "climate",
+      "list": "Maintenance",
+      "sent_to_trello": {
+        "idList": "6b1ff7b563cf0e0dcf987b1b",
+        "name": "[DEMO][High] Investigate: climate",
+        "desc": "Review date: 2017-07-12\nCategory: climate\nGuest wrote: \"the AC was broken\"\nHistorical review. Check whether the problem still exists.\nDelivery key: e38bf4fdf41785904ce5f8e7b02bd6016011a0064fbcaca41cc35eb4d8297859:climate"
+      },
+      "trello_answer": {
+        "status": "DELIVERED",
+        "card_id": "6b228432c2fa96fc393fa581"
+      },
+      "time": "2026-12-16T13:29:38"
+    }
+  ],
+  "second_run": {
+    "status": "DUPLICATE",
+    "new_cards": 0,
+    "llm_calls": 0,
+    "tokens_used": 0
+  }
+}

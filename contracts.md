@@ -234,12 +234,14 @@ Python checks every answer before anything goes to Trello.
 | The answer is not valid JSON | `LLM_JSON` |
 | `issues`, `category` or `evidence` is missing or the wrong type | `LLM_SCHEMA` |
 | `category` or `evidence` is empty. An empty `issues` list is allowed. | `LLM_SCHEMA` |
-| The category is not one of the 13, or appears twice | `LLM_SCHEMA` |
+| The category is not one of the 13 | `LLM_SCHEMA` |
 | There is an extra field | `LLM_SCHEMA` |
 | The evidence is longer than 180 characters | `LLM_SCHEMA` |
 | The evidence does not appear word for word in the review | `LLM_EVIDENCE` |
 
 If one complaint in the answer fails a check, Python rejects the whole answer and creates no cards for that review.
+
+If the same category appears more than once, Python checks every one of them and then keeps only the first. One category still becomes one card. (Changed on 16 December 2026, see `decisions.md`. Before, a repeated category rejected the whole answer.)
 
 Example of a rejected answer:
 

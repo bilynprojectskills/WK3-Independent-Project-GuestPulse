@@ -1,0 +1,25 @@
+{
+  "note": "Made-up review. Real LLM answer from the prompt test on 16 December 2026, with the final prompt.",
+  "model": "gpt-5.4-mini",
+  "sent_to_llm": {
+    "negative_review": "The bathroom was dirty and the AC was broken",
+    "positive_review": "Friendly staff"
+  },
+  "llm_answer": {
+    "issues": [
+      {
+        "category": "cleanliness",
+        "evidence": "The bathroom was dirty"
+      },
+      {
+        "category": "climate",
+        "evidence": "the AC was broken"
+      }
+    ]
+  },
+  "tokens_used": 590,
+  "python_check": {
+    "status": "OK",
+    "message": "2 complaint(s)"
+  }
+}

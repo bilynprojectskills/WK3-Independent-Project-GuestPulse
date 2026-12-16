@@ -64,3 +64,27 @@
 | Example file format | Input examples are CSV, because the input system is a CSV file. LLM and output examples will be JSON. | Confirmed |
 | Trello connection | One made-up test card sent to the Security list and read back. Card ID `6b215499303d27933f4a657f`. | Done |
 | Python environment | `.venv` inside `project-1`, Python 3.14.10, packages pinned in `requirements.txt` | Done |
+
+## 16 December 2026 (Day 3)
+
+| Topic | Decision | Status |
+|---|---|---|
+| Model | `gpt-5.4-mini`. It scored best on the prompt test cases, and its remaining mistake is always caught by Python. Details in `evidence/day3_2026-12-16_prompt_tests.md`. | Chosen by test. Teacher to confirm the school key may be used for it. |
+| Prompt test method | 17 made-up reviews with known answers in `examples/prompt_test_cases.json`, run with `src/prompt_check.py`. The 30 evaluation reviews are not used. | Chosen while building |
+| Prompt changes | Round 2: clearer rules for security, mild complaints, repeated categories and instructions inside reviews. Round 3: a final self-check sentence. | Done |
+| Shorter prompt | Repeated and unused words removed, same rules. 774 to 582 tokens per review. | Approved by the owner, tested |
+| Water on the floor | The first short prompt dropped "water on the floor with no danger is plumbing" (rule 4). Restored, and a 17th test case added. 17 of 17 in two runs. Plumbing goes to Maintenance. | Confirmed by the owner, tested |
+| Repeated category in an LLM answer | Python checks every complaint, then keeps the first of each category. Before, the whole answer was rejected (`LLM_SCHEMA`), which lost 4 of 30 evaluation reviews. `contracts.md` updated. | Approved by the owner after evaluation run 1 |
+| `PARTLY_DELIVERED` | A label in the run log when only some cards of a review were delivered. It is not a contract error code. | Chosen while building |
+| README framing | GuestPulse is described as a tool for any business with reviews. The build and tests stay one hotel. | Confirmed by the owner |
+| Repository visibility | Made public on 16 December, earlier than planned. A scan found no secret values in any commit. | Done by the owner |
+| Delivery record | Saved in `data/delivery_record.json` (private, because planned cards contain guest quotes). Dry runs and tests keep it in memory only. | Chosen while building |
+| Reviews with no complaint | Saved in the record too, so a second run does not send them to the LLM again (`DUPLICATE`) | Chosen while building |
+| After a timeout | The next run searches the board for the delivery key before sending again. Rejected cards are not retried. | Follows the contract |
+| Approval of development reviews | 17 of 20 approved. Rows 8, 13 and 18 held (`PRIVACY_HOLD`): a staff name, a health detail, a private occasion. Suggested by the coding agent, approved by the owner. | Confirmed by the owner |
+| Live test with made-up reviews | `examples/approval_examples.csv` approves the 3 made-up reviews, so the live flow can be shown without real data. 3 cards created; a second run created none. | Approved by the owner, done |
+| First real end-to-end run | `ParkGrand_100.csv` row 2, approved: 2 cards (Maintenance, Management). A second run created none. | Approved by the owner, done |
+| Evaluation labels | 20 labels written by the owner. The 10 empty cells were filled with `none` on the coding agent's suggestion, confirmed by the owner. | Confirmed by the owner |
+| Evaluation approval | All 30 evaluation reviews approved by the owner, including 2576 (age and partner mentioned, not identifying) | Confirmed by the owner |
+| Evaluation result | 18 of 30, target of 26 not met. 4 misses are answers rejected for a repeated category. | Recorded |
+| Evaluation run 2 | After the merge change: 18 of 30, 0 rejected answers. 6 reviews changed result between runs. Both runs reported; no further re-runs to look for a better score. | Recorded |
