@@ -1,10 +1,10 @@
-# Look of the GuestPulse web app: the colours of the GuestPulse logo.
+# Look of the GuestPulse web app: the red and black of the GuestPulse logo.
 [theme]
 base = "light"
-primaryColor = "#0B6E66"            # teal, "Pulse" in the logo
-textColor = "#13293D"               # navy, "Guest" in the logo
+primaryColor = "#DD0223"            # logo red: switches, progress bar, links
+textColor = "#111111"               # logo black
 backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F2F7F6"
+secondaryBackgroundColor = "#F5F5F5"
 font = "sans serif"
 
 [browser]

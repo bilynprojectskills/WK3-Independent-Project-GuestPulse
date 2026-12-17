@@ -37,16 +37,17 @@ SAMPLES = {
 if os.path.exists("data/ParkGrand_100_rooms.csv"):
     SAMPLES["Real Kaggle reviews, private file (100 reviews)"] = ("data/ParkGrand_100_rooms.csv", None)
 
-STEP_ICONS = {"privacy": "🔒", "ai": "🤖", "check": "🐍", "route": "🗂️", "trello": "📋", "done": "↺"}
-STEP_NAMES = {"privacy": "Privacy", "ai": "AI", "check": "Python check", "route": "Team and priority",
-              "trello": "Trello", "done": "Duplicate check"}
+# Plain words for each step, for hotel staff who are not technical.
+STEP_ICONS = {"privacy": "🔒", "ai": "📖", "check": "✔️", "route": "👥", "trello": "📋", "done": "↺"}
+STEP_NAMES = {"privacy": "Privacy", "ai": "Reading the review", "check": "Double-check", "route": "Team and priority",
+              "trello": "Trello", "done": "Already done"}
 
 RESULT_WORDS = {
-    "DELIVERED": "✅ Cards created",
-    "PARTLY_DELIVERED": "⚠️ Some cards created, the rest follow next run",
-    "NO_ACTION": "➖ No complaint",
-    "DUPLICATE": "↺ Already done",
-    "PRIVACY_HOLD": "🔒 Held for privacy",
+    "DELIVERED": "✅ Tasks created",
+    "PARTLY_DELIVERED": "⚠️ Some tasks created, the rest follow next run",
+    "NO_ACTION": "➖ No complaint found",
+    "DUPLICATE": "↺ Already done before",
+    "PRIVACY_HOLD": "🔒 Kept private, not sent",
     "LLM_UNAVAILABLE": "❌ AI did not answer",
     "LLM_JSON": "❌ AI answer unreadable",
     "LLM_SCHEMA": "❌ AI answer broke the rules",
@@ -104,56 +105,57 @@ def guest_names(reviews, rooms_path):
     return names
 
 
-# The GuestPulse logo, drawn in SVG: a teal speech bubble with a white pulse line.
-LOGO = """<svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
-<path d="M8 4h32a6 6 0 0 1 6 6v20a6 6 0 0 1-6 6H20l-9 8v-8H8a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="#0B6E66"/>
-<polyline points="8,21 16,21 19,14 24,28 28,17 31,21 40,21" fill="none" stroke="#fff" stroke-width="3"
- stroke-linecap="round" stroke-linejoin="round"/></svg>"""
-
-TEAM_COLOURS = {"Security": "#C2410C", "Maintenance": "#B45309", "Housekeeping": "#0B6E66", "Reception": "#2563EB",
-                "Food and Beverage": "#7C3AED", "Management": "#13293D", "Manual Review": "#6B7280"}
+LOGO = "assets/guestpulse_logo.png"
+ICON = "assets/guestpulse_icon.png"
+RED = "#DD0223"
 
 
 def chip(text, kind=""):
     return '<span class="chip ' + kind + '">' + text + "</span>"
 
 
+def plural(number, word):
+    return str(number) + " " + word + ("" if number == 1 else "s")
+
+
 # ------------------------------------------------------------------ page
 
-st.set_page_config(page_title="GuestPulse", page_icon="💬", layout="centered")
+st.set_page_config(page_title="GuestPulse", page_icon=ICON, layout="centered")
 st.markdown(
     """<style>
-    .block-container {padding-top: 1.6rem; max-width: 880px;}
-    .brand {display:flex; align-items:center; gap:12px;}
-    .brand .name {font-size:2rem; font-weight:800; letter-spacing:-.5px; line-height:1;}
-    .brand .name .g {color:#13293D;} .brand .name .p {color:#0B6E66;}
-    .brand .tag {color:#5B6B7A; font-size:.95rem; margin-top:4px;}
-    .how {display:flex; gap:5px; flex-wrap:wrap; margin:.9rem 0 .4rem;}
-    .how span {background:#F2F7F6; color:#13293D; border-radius:8px; padding:4px 8px; font-size:.76rem; white-space:nowrap;}
-    .how span.ai {background:#EEF0FB; color:#3730A3;} .how span.you {background:#FFF6E5; color:#8A5300;}
-    .how b {color:#0B6E66; margin-right:4px;}
-    .chips {display:flex; gap:8px; flex-wrap:wrap; margin:.3rem 0 .6rem;}
-    .chip {background:#E7F3F1; color:#0B6E66; border-radius:999px; padding:4px 12px; font-size:.88rem; font-weight:600;}
-    .chip.warn {background:#FFF1E0; color:#9A4A00;} .chip.grey {background:#EEF1F4; color:#44546A;}
-    .mode {text-align:right; font-size:.85rem; color:#5B6B7A;}
-    .teams {display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin:.4rem 0 1rem;}
-    .team {border:1px solid #E3EAE9; border-radius:12px; padding:10px 12px; background:#fff;}
-    .team .n {font-size:1.6rem; font-weight:800; color:#13293D; line-height:1.1;}
-    .team .t {font-size:.85rem; color:#5B6B7A;} .team.zero {opacity:.45;}
-    .team i {display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px;}
-    div[data-testid="stMetricValue"] {color:#13293D;}
+    #MainMenu, footer {visibility:hidden;}
+    header[data-testid="stHeader"] {background:transparent;}
+    .block-container {padding-top: 1.4rem; max-width: 860px;}
+    h3, h4 {letter-spacing:-.3px;}
+    .tagline {color:#555; font-size:1rem; margin:-.2rem 0 1rem;}
+    .steps {display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:.2rem 0 1.1rem;}
+    .steps div {background:#F5F5F5; border-radius:10px; padding:10px 12px; font-size:.9rem; color:#222;}
+    .steps b {display:inline-block; width:22px; height:22px; border-radius:50%; background:#DD0223; color:#fff;
+              text-align:center; line-height:22px; font-size:.8rem; margin-right:8px;}
+    .chips {display:flex; gap:8px; flex-wrap:wrap; margin:.2rem 0 .7rem;}
+    .chip {background:#F1F1F1; color:#222; border-radius:999px; padding:4px 12px; font-size:.86rem; font-weight:600;}
+    .chip.ok::before {content:"✓ "; color:#1E8E4E;}
+    .chip.warn {background:#FDE8EB; color:#B00020;}
+    .mode {border-radius:10px; padding:9px 14px; font-size:.9rem; margin-bottom:.8rem;}
+    .mode.practice {background:#F5F5F5; color:#444;}
+    .mode.live {background:#FDE8EB; color:#8A0018; border-left:4px solid #DD0223;}
+    .teams {display:grid; grid-template-columns:repeat(7,1fr); gap:8px; margin:.5rem 0 1rem;}
+    .team {border:1px solid #E6E6E6; border-radius:12px; padding:9px 10px;}
+    .team .n {font-size:1.7rem; font-weight:800; color:#DD0223; line-height:1.1;}
+    .team .t {font-size:.78rem; color:#333; line-height:1.2;} .team.zero .n {color:#C8C8C8;} .team.zero .t {color:#999;}
+    button[data-testid="stBaseButton-primary"] {background:#111; border-color:#111; font-weight:600; padding:.6rem 1rem;}
+    button[data-testid="stBaseButton-primary"]:hover {background:#DD0223; border-color:#DD0223;}
+    div[data-testid="stMetricValue"] {font-weight:700;}
     </style>""",
     unsafe_allow_html=True,
 )
 
 left, right = st.columns([3, 1], vertical_alignment="center")
 with left:
-    st.markdown('<div class="brand">' + LOGO + '<div><div class="name"><span class="g">Guest</span><span class="p">Pulse'
-                '</span></div><div class="tag">Guest reviews in. Ready-to-act tasks out, for the right team.</div></div></div>',
-                unsafe_allow_html=True)
+    st.image(LOGO, width=300)
 with right:
-    live = st.toggle("Live mode", key="live", help="Off: a fake AI and a fake Trello, free and offline. "
-                     "On: real OpenAI (about 600 tokens per review) and the Trello test board.")
+    live = st.toggle("Live", key="live", help="Off: a practice run. Nothing leaves this computer. "
+                     "On: the reviews are read by the AI and tasks are created on the Trello board.")
     with st.popover("Settings", width="stretch"):
         slow = st.toggle("Show each step slowly", value=True, key="slow",
                          help="Pauses briefly after each step, so people can follow the process.")
@@ -161,37 +163,42 @@ with right:
         if link:
             st.link_button("Open the Trello board", link, width="stretch")
 
+st.markdown('<div class="tagline">Guest reviews in. Clear tasks out, for the right team.</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="how"><span><b>1</b>Python checks data</span><span><b>2</b>Python hides personal details</span>'
-    '<span class="you"><b>3</b>You approve once</span><span class="ai"><b>4</b>AI finds complaints</span>'
-    '<span><b>5</b>Python checks the AI</span><span><b>6</b>Cards for each team</span></div>',
+    '<div class="steps"><div><b>1</b>Choose the reviews</div>'
+    '<div><b>2</b>Private details are hidden, you approve</div>'
+    '<div><b>3</b>Each team gets its task in Trello</div></div>',
     unsafe_allow_html=True,
 )
 if live:
-    st.warning("**Live mode.** Uses OpenAI tokens and creates real cards on the Trello test board. "
-               "Reviews already done are skipped for free.", icon="⚡")
+    st.markdown('<div class="mode live"><b>Live.</b> Tasks will be created on the Trello board. '
+                'Reviews that were done before are skipped.</div>', unsafe_allow_html=True)
+else:
+    st.markdown('<div class="mode practice"><b>Practice run.</b> Nothing is sent anywhere. '
+                'Switch on <b>Live</b> to create real tasks.</div>', unsafe_allow_html=True)
 
 # ------------------------------------------------------------------ start: data
 
 start = st.container(border=True)
 with start:
-    st.markdown("#### Start")
-    source = st.radio("Data", ["Sample data", "Your files"], horizontal=True, key="source", label_visibility="collapsed")
+    st.markdown("#### Choose the reviews")
+    source = st.radio("Data", ["Sample reviews", "Upload my file"], horizontal=True, key="source",
+                      label_visibility="collapsed")
     input_path = None
     rooms_path = None
-    if source == "Sample data":
+    if source == "Sample reviews":
         sample = st.selectbox("Sample", list(SAMPLES.keys()), key="sample", label_visibility="collapsed")
         input_path, rooms_path = SAMPLES[sample]
     else:
         col_a, col_b = st.columns(2)
         with col_a:
-            reviews_file = st.file_uploader("Reviews (CSV)", type="csv", key="reviews_file")
+            reviews_file = st.file_uploader("Guest reviews (CSV file)", type="csv", key="reviews_file")
             if reviews_file is not None:
                 input_path = save_upload(reviews_file, "reviews.csv")
         with col_b:
-            rooms_file = st.file_uploader("Booking system export (optional)", type="csv", key="rooms_file",
+            rooms_file = st.file_uploader("Booking list (optional)", type="csv", key="rooms_file",
                                           help="Columns reservation_id, room_number and guest_name. "
-                                               "Gives the guest's name and the exact room on each card.")
+                                               "Puts the guest's name and room on each task.")
             if rooms_file is not None:
                 rooms_path = save_upload(rooms_file, "booking_rooms.csv")
 
@@ -204,7 +211,7 @@ except ValueError as error:
     st.error(str(error))
     st.stop()
 
-# Python's privacy scan runs at once: no clicks needed.
+# The privacy scan runs at once: no clicks needed.
 passed = []
 flagged = []
 for review in reviews:
@@ -212,37 +219,39 @@ for review in reviews:
     reasons = find_privacy_risks(cleaned)
     if reasons:
         flagged.append({"Send": False, "Row": review["row"], "Why": ", ".join(reasons),
-                        "Review (cleaned)": short(cleaned["negative_review"] + " | " + cleaned["positive_review"], 160),
+                        "Review (private details hidden)": short(cleaned["negative_review"] + " | " +
+                                                                 cleaned["positive_review"], 160),
                         "id": review["review_id"]})
     else:
         passed.append(review["review_id"])
 
 with start:
-    chips = [chip(str(len(reviews)) + (" review ready" if len(reviews) == 1 else " reviews ready")), chip(str(len(passed)) + " passed the privacy scan")]
+    chips = [chip(plural(len(reviews), "review") + " ready", "ok"),
+             chip("Private details hidden in " + str(len(passed)), "ok")]
     if flagged:
         chips.append(chip(str(len(flagged)) + " need a look", "warn"))
     if problems:
-        chips.append(chip(str(len(problems)) + " rows rejected", "warn"))
-    chips.append(chip("Booking system connected" if rooms_path else "No booking system", "grey"))
+        chips.append(chip(plural(len(problems), "row") + " could not be read", "warn"))
+    chips.append(chip("Guest names and rooms from the booking list", "ok") if rooms_path else chip("No booking list"))
     st.markdown('<div class="chips">' + "".join(chips) + "</div>", unsafe_allow_html=True)
 
     send_flagged = []
     if flagged:
-        with st.expander("👀 " + str(len(flagged)) + " review(s) need a look before they go to the AI", expanded=True):
-            st.caption("Python found signs of a name, a health detail or a private occasion. "
-                       "These stay on this computer unless you tick Send.")
+        with st.expander(plural(len(flagged), "review") + " may contain private details. Please check.", expanded=True):
+            st.caption("We found what may be a name, a health detail or a private occasion. "
+                       "These reviews stay on this computer unless you tick Send.")
             edited = st.data_editor(
                 [{key: value for key, value in row.items() if key != "id"} for row in flagged],
                 hide_index=True, width="stretch", key="flagged_" + input_path,
-                disabled=["Row", "Why", "Review (cleaned)"],
+                disabled=["Row", "Why", "Review (private details hidden)"],
                 column_config={"Send": st.column_config.CheckboxColumn(width="small")},
             )
             for row, original in zip(edited, flagged):
                 if row["Send"]:
                     send_flagged.append(original["id"])
     if problems:
-        with st.expander("Why Python rejected " + str(len(problems)) + " row(s)"):
-            st.dataframe([{"Row": p["row"], "Code": p["code"], "Reason": p["message"]} for p in problems],
+        with st.expander("Why " + plural(len(problems), "row") + " could not be read"):
+            st.dataframe([{"Row": p["row"], "Reason": p["message"]} for p in problems],
                          hide_index=True, width="stretch")
 
     if len(reviews) == 0:
@@ -252,15 +261,15 @@ with start:
     count = len(reviews) if not live else min(len(reviews), 10)
     if len(reviews) > 1:
         with st.expander("How many reviews"):
-            count = st.number_input("Reviews to process (from the top of the file)", min_value=1, max_value=len(reviews),
+            count = st.number_input("Reviews to process, from the top of the file", min_value=1, max_value=len(reviews),
                                     value=count, key="count_" + input_path + str(live))
     to_send = len([r for r in reviews[:count] if r["review_id"] in approved_ids])
-    if live:
-        st.caption("About " + format(to_send * 600, ",") + " tokens.")
 
-    label = ("Approve " + str(to_send) + " review(s) and create Trello cards") if live else \
-            ("Approve " + str(to_send) + " review(s) and run the test")
-    go = st.button(label, type="primary", disabled=to_send == 0, key="go", width="stretch", icon="✅")
+    label = ("Approve " + plural(to_send, "review") + " and create tasks") if live else \
+            ("Approve " + plural(to_send, "review") + " and practise")
+    go = st.button(label, type="primary", disabled=to_send == 0, key="go", width="stretch")
+    if live:
+        st.caption("Uses the AI: about " + format(to_send * 600, ",") + " tokens.")
 
 # ------------------------------------------------------------------ run
 
@@ -274,15 +283,14 @@ if go:
     seen_rows = []
     current = {"row": None, "lines": []}
     log = []
-    totals = {"ai": 0, "cards": 0, "held": 0}
+    totals = {"cards": 0, "held": 0}
 
     def show_counters():
         with counters.container():
-            k1, k2, k3, k4 = st.columns(4)
-            k1.metric("Reviews processed", len(seen_rows))
-            k2.metric("Sent to the AI", totals["ai"])
-            k3.metric("Cards", totals["cards"])
-            k4.metric("Held for privacy", totals["held"])
+            k1, k2, k3 = st.columns(3)
+            k1.metric("Reviews done", len(seen_rows))
+            k2.metric("Tasks created", totals["cards"])
+            k3.metric("Kept private", totals["held"])
 
     def on_step(row, step, text):
         """Called by the engine after every step: update the live panel."""
@@ -291,8 +299,6 @@ if go:
             current["lines"] = []
             seen_rows.append(row)
             progress.progress(min(len(seen_rows) / count, 1.0), text="Review " + str(len(seen_rows)) + " of " + str(count))
-        if step == "ai" and text.startswith("Reading"):
-            totals["ai"] += 1
         if step == "trello" and text.endswith("card created"):
             totals["cards"] += 1
         if step == "privacy" and text.startswith("Not approved"):
@@ -300,7 +306,7 @@ if go:
         current["lines"].append(STEP_ICONS[step] + " **" + STEP_NAMES[step] + "** · " + text)
         log.append({"Row": row, "Step": STEP_NAMES[step], "What happened": text})
         with panel.container(border=True):
-            st.markdown("**Now: review in row " + str(row) + "**")
+            st.markdown("**Working on the review in row " + str(row) + "**")
             for line in current["lines"]:
                 st.markdown(line)
         show_counters()
@@ -312,7 +318,6 @@ if go:
         entries, run_problems = run(input_path, live, limit=count, rooms_path=rooms_path,
                                     approved_ids=approved_ids, on_step=on_step)
         save_log(entries, run_problems, live)
-        progress.progress(1.0, text="Done")
         counters.empty()
         panel.empty()
         progress.empty()
@@ -329,19 +334,20 @@ if results:
     entries = results["entries"]
     cards = [card for entry in entries for card in entry["cards"] if card["status"] == "DELIVERED"]
     teams_used = len(set(card["list"] for card in cards))
-    st.markdown("### " + str(len(cards)) + " new card(s) for " + str(teams_used) + " team(s)")
+    st.markdown("### Done: " + plural(len(cards), "new task") + " for " + plural(teams_used, "team"))
+    if not results["live"]:
+        st.caption("Practice run: these tasks were not sent to Trello.")
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Reviews", len(entries))
-    k2.metric("Sent to the AI", sum(1 for e in entries if e["status"] not in ("PRIVACY_HOLD", "DUPLICATE")
-                                    and e["message"] != "continued from an earlier run"))
-    k3.metric("New cards", len(cards))
-    k4.metric("Tokens", format(sum(e["tokens"] for e in entries), ","))
+    k2.metric("New tasks", len(cards))
+    k3.metric("Kept private", sum(1 for e in entries if e["status"] == "PRIVACY_HOLD"))
+    k4.metric("Already done before", sum(1 for e in entries if e["status"] == "DUPLICATE"))
 
     tiles = []
     for team in TEAMS:
         number = sum(1 for card in cards if card["list"] == team)
         tiles.append('<div class="team' + ("" if number else " zero") + '"><div class="n">' + str(number) +
-                     '</div><div class="t"><i style="background:' + TEAM_COLOURS[team] + '"></i>' + team + "</div></div>")
+                     '</div><div class="t">' + team + "</div></div>")
     st.markdown('<div class="teams">' + "".join(tiles) + "</div>", unsafe_allow_html=True)
 
     table = []
@@ -350,16 +356,17 @@ if results:
         for card in entry["cards"]:
             names.append("Management (find the room)" if card["category"] == ROOM_LOOKUP else card["list"] + " (" + card["category"] + ")")
         table.append({"Row": entry["row"], "Guest": results["guests"].get(entry["row"], "not known"),
-                      "Result": RESULT_WORDS.get(entry["status"], entry["status"]), "Cards": ", ".join(names)})
+                      "Result": RESULT_WORDS.get(entry["status"], entry["status"]), "Tasks for": ", ".join(names)})
     st.dataframe(table, hide_index=True, width="stretch")
 
     if results["live"] and cards:
-        with st.expander("Open the cards in Trello", expanded=True):
+        with st.expander("Open the tasks in Trello", expanded=True):
             for entry in entries:
                 for card in entry["cards"]:
                     if card["card_id"]:
                         name = "Find the room" if card["category"] == ROOM_LOOKUP else card["category"]
                         st.markdown("Row " + str(entry["row"]) + " · " + card["list"] + " · [" + name +
                                     "](https://trello.com/c/" + card["card_id"] + ")")
+        st.caption("AI usage: " + format(sum(e["tokens"] for e in entries), ",") + " tokens.")
     with st.expander("See every step"):
         st.dataframe(results["log"], hide_index=True, width="stretch")
