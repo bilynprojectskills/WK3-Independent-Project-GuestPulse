@@ -35,7 +35,15 @@ At least one of the two review texts must contain something.
 
 ### Optional fields
 
-Any other column may be present, for example `Tags` or `Reviewer_Nationality`. Python ignores them and never sends them on.
+Any other column may be present, for example `Reviewer_Nationality`. Python ignores it and never sends it on.
+
+Three optional columns are read for the guest and room details on the card (added 17 December 2026). They are never sent to the LLM and are not part of the review ID.
+
+| Column | Type | Rule |
+|---|---|---|
+| `Tags` | text, may be empty | Kaggle tags. Python takes the room type (a tag with `Room`, `Suite` or `Studio`), the length of stay (`Stayed ...`) and the kind of trip (`... trip`). |
+| `Reservation_ID` | text, may be empty | Links the review to the hotel's booking system. Not in the Kaggle data; shown only with made-up examples. |
+| `Guest_Name` | text, may be empty | The guest's name, if the hotel's review export has it. Used only when the booking system gives no name. Not in the Kaggle data; shown only with made-up examples. |
 
 ### Cleaning rules
 
@@ -184,8 +192,10 @@ An empty review text is sent as `""`.
 ### Privacy cleaning before the call
 
 1. Python replaces email addresses, phone numbers and room numbers with `[REMOVED]`.
-2. A person reads each cleaned review and approves it. Simple code cannot reliably find names or health details.
+2. Python scans each cleaned review for signs of names, health details and private occasions (`find_privacy_risks` in `src/privacy.py`). A person approves the reviews that passed in one step, and decides on each flagged review; flagged reviews are held unless the person sends them. In the command line, the approval sheet still works as before. (Changed on 17 December 2026: before, a person approved every review one by one. The scan agreed with the owner's own decisions on 49 of 50 reviews and caught every review the owner had held.)
 3. A review that still contains a name, health details or other personal information is not approved. Python logs it as `PRIVACY_HOLD` and does not send it.
+
+The room number never goes to the LLM. Python may still print it on the card, because the board is private to the hotel's internal teams (see Room details in section 3).
 
 ### What the LLM must return
 
@@ -241,7 +251,7 @@ Python checks every answer before anything goes to Trello.
 
 If one complaint in the answer fails a check, Python rejects the whole answer and creates no cards for that review.
 
-If the same category appears more than once, Python checks every one of them and then keeps only the first. One category still becomes one card. (Changed on 16 December 2026, see `decisions.md`. Before, a repeated category rejected the whole answer.)
+If the same category appears more than once, Python checks every one of them and then merges them into one complaint. One category still becomes one card, and the card shows every different quote. (Changed on 16 December 2026, see `decisions.md`. Before, a repeated category rejected the whole answer. On 17 December the merge was changed to keep every quote, not only the first.)
 
 Example of a rejected answer:
 
@@ -275,10 +285,66 @@ Python builds every field. The only part that comes from the LLM is the category
 | Field | Type | Rule |
 |---|---|---|
 | `idList` | text | Required. Must be one of the seven list IDs in `TRELLO_LIST_IDS_JSON`. Chosen from the routing table. |
-| `name` | text | Required. Format: `[DEMO][priority] Investigate: category` |
-| `desc` | text | Required. Contains the review date, category, guest quote, a note that the review is historical, and the delivery key. |
+| `name` | text | Required. Format: `[DEMO][priority] Investigate: category`, or `[DEMO][priority] Find the room: categories` for the Management card below |
+| `desc` | text | Required. Contains the team, the priority with its due date, the room details, the review date, category, guest quote (one `Guest also wrote` line for each extra quote of a merged category), a note that the review is historical, and the delivery key. |
+| `due` | text | Required. Format `YYYY-MM-DDT17:00:00.000Z`. The day the card is planned plus the days for its priority (table below). |
+| `idLabels` | list | Required. Exactly 2 label IDs from the test board: the priority label and the category label. |
 
 Allowed priorities: `High`, `Medium`, `Low`, `Review`.
+
+| Priority | Label | Colour | Due in |
+|---|---|---|---|
+| `High` | `Priority: High` | red | 1 day |
+| `Medium` | `Priority: Medium` | orange | 3 days |
+| `Low` | `Priority: Low` | green | 7 days |
+| `Review` | `Priority: Review` | purple | 2 days |
+
+Each of the 13 categories also has a label with the category name (colour sky), and there is a `Room unknown` label (yellow). The 18 labels are created once with `python -m src.trello_client --setup-labels`. A live run stops before any LLM call if one of them is missing on the board.
+
+### Room details
+
+The description has these lines after the priority. Python fills them in; the LLM is not involved.
+
+The booking system export (`--rooms`, or the second file in the web app) has the columns `reservation_id`, `room_number` and optional `guest_name`.
+
+| Line | Where it comes from |
+|---|---|
+| `Guest: Sofia Marin (from the booking system)` | The review's `Reservation_ID` found in the booking system export, with a `guest_name` |
+| `Guest: Sofia Marin (from the review)` | No name from the booking system, but the review file has `Guest_Name` |
+| `Guest: not known` | Neither of the above |
+| `Room: 215 (from the booking system)` | The review's `Reservation_ID` found in the booking system export, with a `room_number` |
+| `Room: 308 (written by the guest)` | No booking system match, but the guest wrote a room number. Found with the same pattern privacy cleaning uses. |
+| `Room: not known` | Neither of the above |
+| `Room type: Deluxe Double Room` | `Tags`, or `not known` |
+| `Stay: Leisure trip, Stayed 2 nights` | `Tags`. Left out when there is none. |
+
+### Room not known: a card for Management
+
+When a complaint happened in a guest room (`security`, `climate`, `plumbing`, `cleanliness`, `noise`, `room_condition`, `wifi_tv`) and the room is not known, Python adds one more card for the review:
+
+| Field | Value |
+|---|---|
+| List | Management |
+| Title | `[DEMO][priority] Find the room: security` (all room categories of the review) |
+| Priority and due date | The most urgent of those categories, so a High problem is found fast |
+| Labels | The priority label and `Room unknown` (yellow) |
+| Description | The team cards to resolve, the guest's name (Management uses it to find the booking), room type, stay, review date, delivery key `review_id:room_lookup` |
+| Checklist | Find the booking; write the room number as a comment on the team cards; move this card to Done |
+| Links | After all cards of the review are delivered, Python links the Management card and each room team card both ways (Trello attachments), and writes a first comment on each team card asking Management to add the room there |
+
+The conversation between the team and Management happens in the comments of the team card. If linking fails, the cards stay delivered; the record marks the links `MISSING` and the next run adds them.
+
+The team cards are still sent at once, so the team can start while Management finds the room. `room_size` is left out: it goes to Management already. With a booking system connected, the room is known and this card is not needed.
+
+The guest's name, the room number and the stay details go only to the private test board, for internal teams. They are never sent to the LLM and never written to logs or evidence. Only the two cleaned review texts are sent to the LLM.
+
+### Checklist
+
+After Trello confirms a card, Python adds a checklist named `Next steps` with three items: `Check whether the problem still exists`, `Fix it, or plan the fix`, `Write a comment on what was done, then move the card to Done`.
+
+If the checklist fails, the card stays `DELIVERED` and is never sent again. The delivery record marks the checklist `MISSING`, and the next run adds it. Cards delivered before 17 December 2026 have no checklist and are not changed.
+
+Cards are not assigned to named people. The list shows which team owns the card.
 
 ### Valid example (made up)
 
@@ -286,7 +352,9 @@ Allowed priorities: `High`, `Medium`, `Low`, `Review`.
 {
   "idList": "0123456789abcdef01234567",
   "name": "[DEMO][High] Investigate: climate",
-  "desc": "Review date: 2017-07-12\nCategory: climate\nGuest wrote: \"the AC was broken\"\nHistorical review. Check whether the problem still exists.\nDelivery key: e38bf4fdf41785904ce5f8e7b02bd6016011a0064fbcaca41cc35eb4d8297859:climate"
+  "desc": "Team: Maintenance\nPriority: High (due 2026-12-18)\nGuest: not known\nRoom: not known\nRoom type: not known\nReview date: 2017-07-12\nCategory: climate\nGuest wrote: \"the AC was broken\"\nHistorical review. Check whether the problem still exists.\nDelivery key: e38bf4fdf41785904ce5f8e7b02bd6016011a0064fbcaca41cc35eb4d8297859:climate",
+  "due": "2026-12-18T17:00:00.000Z",
+  "idLabels": ["<ID of label Priority: High>", "<ID of label climate>"]
 }
 ```
 
@@ -302,7 +370,7 @@ A card is delivered only when Trello answers with a card ID and the correct list
 }
 ```
 
-Result: `OUTPUT_INVALID: priority "Urgent" is not allowed, desc is empty`. Nothing is sent to Trello.
+Result: `OUTPUT_INVALID: priority "Urgent" is not allowed, desc is empty, due is missing or not a date, idLabels must hold 2 labels`. Nothing is sent to Trello.
 
 ### Link to the source review
 

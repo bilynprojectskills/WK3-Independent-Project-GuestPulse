@@ -31,11 +31,30 @@ This is a future idea. This project builds and tests the hotel version only. See
 | | System | Role |
 |---|---|---|
 | Input | CSV file with Booking.com reviews from Kaggle | Gives the guest reviews |
-| Output | Trello, through its API | Receives one card per complaint category |
+| Output | Trello, through its API | Receives one card per complaint category, complete and ready to act on |
 
 Between them, an LLM does one task: it lists the complaints in a review, each with a category and the guest's exact words. Python does everything else, including checks, routing, priorities and duplicate control.
 
 The LLM is OpenAI `gpt-5.4-mini`. One review costs about 580 tokens. The model was chosen by testing, see [evidence/day3_2026-12-16_prompt_tests.md](evidence/day3_2026-12-16_prompt_tests.md).
+
+Every card is filled in automatically, so staff only need to check and act:
+
+| On the card | Example |
+|---|---|
+| List (the team) | Maintenance |
+| Coloured priority label | `Priority: High` (red) |
+| Category label | `plumbing` |
+| Due date, from the priority | High 1 day, Review 2 days, Medium 3 days, Low 7 days |
+| Guest | `Guest: Sofia Marin (from the booking system)`, `Guest: Sofia Marin (from the review)` or `Guest: not known` |
+| Room | `Room: 215 (from the booking system)`, `Room: 308 (written by the guest)` or `Room: not known` |
+| Room type and stay | `Deluxe Double Room`, `Leisure trip, Stayed 2 nights` (from the Kaggle tags) |
+| Room not known | Management also gets a `Find the room` card (yellow `Room unknown` label) with the guest's name, so they can look up the booking. The two cards are linked both ways, and GuestPulse starts the conversation on the team card, so Management writes the room there and both teams work in one card |
+| Checklist `Next steps` | Check the problem still exists, fix or plan the fix, comment and move to Done |
+| Description | Team, priority, review date, the guest's exact words, delivery key |
+
+Cards are not assigned to named people: the list shows which team owns the card.
+
+The guest's name and the room number never go to the LLM; they are only printed on the internal board. The public Kaggle data has a room type for 96 of the 100 development reviews but no booking link, so the exact room is known only when the guest wrote it, and there are no guest names. In a hotel, the booking system gives the room and the guest's name for every review; this is shown with made-up data in `examples/booking_system_rooms.csv`. If only the review file has a `Guest_Name` column, the card uses that name.
 
 The exact rules are in [contracts.md](contracts.md).
 
@@ -84,6 +103,7 @@ API keys stay in a local `.env` file. They are never written to logs, examples o
 - One LLM task
 - One private Trello test board
 - Clear error messages for invalid data, failed requests and duplicate reviews
+- A local web app to run GuestPulse without the terminal (added 17 December 2026)
 
 **Out of scope**
 
@@ -92,7 +112,7 @@ API keys stay in a local `.env` file. They are never written to logs, examples o
 - More than one hotel
 - Replies to guests
 - Assigning cards to named staff
-- Dashboards
+- Dashboards, and putting the web app online (it runs on the local computer only)
 - A real hotel's Trello board
 
 ## Success criteria
@@ -101,11 +121,11 @@ These targets were set on Day 1, before any code was written. The results are ad
 
 | Goal | How it is measured | Target | Result |
 |---|---|---|---|
-| Correct categories | 30 reviews are labelled by hand before the LLM sees them. A review counts as correct only when the LLM finds exactly the same categories. | At least 26 of 30 | **18 of 30 in two runs, target not met.** Safety checks held: no invented quotes, every review without a complaint recognised. See [evidence/day4_2026-12-16_evaluation.md](evidence/day4_2026-12-16_evaluation.md). |
-| Failures are handled | The six failure cases below are tested | 6 of 6 handled, and no invalid card in Trello | **6 of 6 handled** in automated tests and dry runs. All 5 cards sent so far were valid. See [evidence/day4_2026-12-16_failure_tests_and_dry_run.md](evidence/day4_2026-12-16_failure_tests_and_dry_run.md). |
-| No duplicates | The same reviews are run twice | 0 new cards in the second run | Passed on 4 reviews (3 made-up, 1 real): 0 new cards, 0 tokens. |
-| Traceable cards | Every delivered card is checked | All cards have a review ID and a confirmed Trello card ID | Passed on the 5 cards so far: each was read back from Trello with its delivery key |
-| Time saved | Minutes to sort 10 reviews by hand, compared with GuestPulse plus a person checking the result | No target. The difference is reported, even if GuestPulse is slower. | Not tested yet |
+| Correct categories | 30 reviews are labelled by hand before the LLM sees them. A review counts as correct only when the LLM finds exactly the same categories. | At least 26 of 30 | **18 of 30 (official result, run 1), target not met.** A second run after the repeated-category change also scored 18 of 30. It is reported separately and does not replace the official result. Safety checks held: no invented quotes, every review without a complaint recognised. See [evidence/day4_2026-12-16_evaluation.md](evidence/day4_2026-12-16_evaluation.md). |
+| Failures are handled | The six failure cases below are tested | 6 of 6 handled, and no invalid card in Trello | **6 of 6 handled** in automated tests and dry runs. All 15 cards sent so far were valid. See [evidence/day4_2026-12-16_failure_tests_and_dry_run.md](evidence/day4_2026-12-16_failure_tests_and_dry_run.md). |
+| No duplicates | The same reviews are run twice | 0 new cards in the second run | Passed on 15 reviews (4 made-up, 11 real): 0 new cards, 0 tokens. See [evidence/day5_2026-12-17_rehearsal_and_time.md](evidence/day5_2026-12-17_rehearsal_and_time.md). |
+| Traceable cards | Every delivered card is checked | All cards have a review ID and a confirmed Trello card ID | Passed on the 15 cards so far: each was found on the Trello board with its delivery key |
+| Time saved | Minutes to sort 10 reviews by hand, compared with GuestPulse plus a person checking the result | No target. The difference is reported, even if GuestPulse is slower. | In progress: the GuestPulse run took 20 seconds for 10 reviews. The owner's time by hand and the time to check the cards will be added. |
 
 A failed LLM call or a rejected LLM answer counts as incorrect. The 30 test reviews are not used to improve the prompt.
 
@@ -151,6 +171,23 @@ Tested on Windows with Git Bash and Python 3.14.
 
 ## How to run
 
+### Web app
+
+The easiest way to run GuestPulse. It opens in the browser on your own computer:
+
+```bash
+streamlit run app.py
+```
+
+1. Choose sample data, or upload a review CSV.
+   Sample data includes its booking system export. With your own files, add the export next to the reviews (optional), so cards show the guest's name and the exact room.
+2. Python removes emails, phones and room numbers and scans every review for names, health details and private occasions. Only the flagged reviews are shown; they stay on the computer unless you send them.
+3. Press one button to approve the rest and run, in Test mode (free) or Live mode. A live panel shows each review going through privacy, the AI, Python's checks, the team and priority, and Trello.
+
+The app calls the same `run()` as the command line, so every check, the duplicate control and the run lock work the same way. Uploaded files and the approval sheet are saved in `data/app/`, which stays private.
+
+### Command line
+
 Run all tests. They use made-up data and a fake Trello, so they make no internet calls:
 
 ```bash
@@ -177,10 +214,22 @@ Test the prompt on 17 made-up reviews with known answers. This calls OpenAI and 
 python -m src.prompt_check --model gpt-5.4-mini --cases examples/prompt_test_cases.json
 ```
 
+Create the 18 labels on the test board (4 priorities, 13 categories, `Room unknown`). Do this once; running it again creates nothing:
+
+```bash
+python -m src.trello_client --setup-labels
+```
+
 Run with real OpenAI and the Trello test board. Only reviews marked `yes` in the approval sheet are sent:
 
 ```bash
 python -m src.integration --input examples/input_valid.csv --test-board --approval examples/approval_examples.csv
+```
+
+Run with a booking system export, so cards show the guest's name and the exact room (made-up data):
+
+```bash
+python -m src.integration --input examples/input_room_example.csv --rooms examples/booking_system_rooms.csv --test-board --approval examples/approval_room_example.csv
 ```
 
 A live run keeps a private delivery record in `data/delivery_record.json`, so running the same reviews again creates no new cards and makes no LLM calls. Results: [evidence/day3_2026-12-16_live_runs.md](evidence/day3_2026-12-16_live_runs.md).
@@ -193,17 +242,20 @@ A live run keeps a private delivery record in `data/delivery_record.json`, so ru
 | `contracts.md` | Input, LLM and output contracts, categories and error codes |
 | `agents.md` | Instructions for the coding agent |
 | `decisions.md` | Decision log |
+| `app.py` | The web app: upload, approve, run, see the results |
+| `.streamlit/config.toml` | The web app's colours |
 | `src/input_validation.py` | Loads the CSV, checks every row, creates `review_id` |
 | `src/privacy.py` | Removes contact details and room numbers, and creates the approval sheet |
 | `src/llm_transform.py` | The prompt and the LLM call, plus a fake LLM for tests |
 | `src/output_validation.py` | Checks the LLM answer, chooses the list and priority, builds the cards |
+| `src/room_details.py` | Finds the room number, room type and stay for the card (never sent to the LLM) |
 | `src/trello_client.py` | Checks cards and sends them to Trello, or to a fake Trello in tests |
 | `src/delivery_record.py` | Remembers every sent card, so a second run creates no new cards |
 | `src/integration.py` | Runs the full flow from CSV to Trello |
 | `src/prompt_check.py` | Tests the prompt on made-up reviews with known answers |
 | `src/evaluate.py` | Measures accuracy on the 30 hand-labelled reviews |
 | `tests/` | Automated tests |
-| `examples/` | Made-up inputs, their approval sheet, prompt test cases, one real LLM answer and one real Trello result |
+| `examples/` | Made-up inputs, their approval sheets, a made-up booking system export, prompt test cases, one real LLM answer and one real Trello result |
 | `evidence/` | Results of test runs, prompt tests and token use, without private data |
 | `requirements.txt` | Python packages with exact versions |
 | `.env.example` | Names of the settings, without values |

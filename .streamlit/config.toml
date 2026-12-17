@@ -1,0 +1,14 @@
+# Look of the GuestPulse web app: the colours of the GuestPulse logo.
+[theme]
+base = "light"
+primaryColor = "#0B6E66"            # teal, "Pulse" in the logo
+textColor = "#13293D"               # navy, "Guest" in the logo
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F2F7F6"
+font = "sans serif"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"  # hides Streamlit's own Deploy button

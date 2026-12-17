@@ -139,6 +139,11 @@ def check_review(row, row_number):
         "score": score,
         "negative_review": negative,
         "positive_review": positive,
+        # Optional columns for the room details on the card. Never sent to the LLM,
+        # and not part of the review ID, so old IDs stay the same.
+        "tags": clean_text(row.get("Tags") or ""),
+        "reservation_id": clean_text(row.get("Reservation_ID") or ""),
+        "guest_name": clean_text(row.get("Guest_Name") or ""),
     }
     return review, None
 

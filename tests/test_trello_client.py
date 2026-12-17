@@ -17,6 +17,8 @@ def good_card():
         "name": "[DEMO][High] Investigate: climate",
         "desc": "Review date: 2017-07-12\nCategory: climate\nGuest wrote: \"the AC was broken\"\n"
         "Historical review. Check whether the problem still exists.\nDelivery key: abc123:climate",
+        "due": "2026-12-18T17:00:00.000Z",
+        "idLabels": ["000000000000000000000001", "000000000000000000000002"],
     }
 
 
@@ -30,6 +32,27 @@ def test_good_card_is_delivered_with_an_id():
 
 def test_good_card_has_no_problems():
     assert check_card(good_card(), ALLOWED) == []
+
+
+def test_card_without_due_date_is_never_sent():
+    card = good_card()
+    del card["due"]
+    trello = FakeTrello()
+    answer = send_card(card, trello, ALLOWED, wait_seconds=0)
+    assert answer["status"] == "OUTPUT_INVALID"
+    assert "due" in answer["message"]
+    assert trello.calls == 0
+
+
+def test_card_with_a_label_from_another_board_is_never_sent():
+    allowed_labels = ["000000000000000000000001"]  # the second label is not on the board
+    assert check_card(good_card(), ALLOWED, allowed_labels) == ["a label is not on the test board"]
+
+
+def test_card_without_labels_is_never_sent():
+    card = good_card()
+    card["idLabels"] = []
+    assert check_card(card, ALLOWED) == ["idLabels must hold 2 labels"]
 
 
 def test_rejected_example_from_contracts_is_never_sent():

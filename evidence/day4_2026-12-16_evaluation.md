@@ -17,7 +17,9 @@ python -m src.evaluate --make-sheet   # approval sheet, no LLM call
 python -m src.evaluate                # the evaluation, uses tokens
 ```
 
-## 2. Result of run 1
+## 2. Result of run 1 (the official result)
+
+Run 1 is the official result. Any run made after a change is reported separately and does not replace it.
 
 | | Value |
 |---|---|
@@ -73,7 +75,7 @@ What went well: no invented quotes (`LLM_EVIDENCE` 0), no broken answers (`LLM_J
 
 ## 5. Run 2: repeated categories merged
 
-After run 1, the owner changed the contract: a repeated category is no longer a reason to reject the whole answer. Python checks every complaint, then keeps the first of each category. This decision was open before the evaluation, and the prompt did not change. The change was made after seeing run 1, so both runs are reported.
+After run 1, the owner changed the contract: a repeated category is no longer a reason to reject the whole answer. Python checks every complaint, then keeps the first of each category. This decision was open before the evaluation, and the prompt did not change. The change was made after seeing run 1, so run 2 is reported separately. The official result stays run 1.
 
 | | Run 1 | Run 2 |
 |---|---|---|
@@ -94,7 +96,7 @@ Reviews whose result changed between the two runs:
 
 ## 6. Conclusion
 
-- The target of 26 of 30 was not met. The result is 18 of 30 in both runs.
+- The target of 26 of 30 was not met. The official result is run 1: 18 of 30. Run 2, made after a change and reported separately, also scored 18 of 30.
 - Merging removed every rejected answer, so reviews with a repeated complaint now get their cards.
 - The LLM does not always give the same answer: 6 of 30 reviews changed between two runs with the same prompt. Most of these are judgment calls between close categories, for example `room_condition` or `other`.
 - Safety checks held in both runs: no invented quotes, no broken answers, and every review without a complaint was recognised.

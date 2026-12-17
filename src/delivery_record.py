@@ -14,6 +14,8 @@ import json
 import os
 from datetime import datetime
 
+from src.output_validation import ROOM_LOOKUP
+
 
 class DeliveryRecord:
     def __init__(self, path=None):
@@ -41,7 +43,7 @@ class DeliveryRecord:
         """
         cards = []
         for item in planned:
-            cards.append(
+            card = (
                 {
                     "delivery_key": item["delivery_key"],
                     "category": item["category"],
@@ -49,9 +51,13 @@ class DeliveryRecord:
                     "card": item["card"],
                     "status": "PLANNED",
                     "card_id": None,
+                    "checklist": "TO_ADD",  # becomes ADDED, or MISSING if Trello failed
                     "time": now(),
                 }
             )
+            if item["category"] == ROOM_LOOKUP:
+                card["links"] = "TO_ADD"  # links to the team cards; becomes ADDED, or MISSING
+            cards.append(card)
         self.reviews[review_id] = {"row": row, "no_action": False, "cards": cards, "time": now()}
         self.write()
 
@@ -62,6 +68,20 @@ class DeliveryRecord:
                 card["status"] = status
                 card["card_id"] = card_id
                 card["time"] = now()
+        self.write()
+
+    def save_checklist(self, review_id, delivery_key, status):
+        """Save whether the checklist was added to a delivered card: ADDED or MISSING."""
+        for card in self.reviews[review_id]["cards"]:
+            if card["delivery_key"] == delivery_key:
+                card["checklist"] = status
+        self.write()
+
+    def save_links(self, review_id, delivery_key, status):
+        """Save whether the "Find the room" card was linked to its team cards: ADDED or MISSING."""
+        for card in self.reviews[review_id]["cards"]:
+            if card["delivery_key"] == delivery_key:
+                card["links"] = status
         self.write()
 
     def write(self):
@@ -78,13 +98,29 @@ class DeliveryRecord:
 
 
 def is_finished(entry):
-    """A review is finished when the LLM found nothing, or every card was delivered."""
+    """A review is finished when the LLM found nothing, or every card was delivered with its checklist."""
     if entry["no_action"]:
         return True
     for card in entry["cards"]:
         if card["status"] != "DELIVERED":
             return False
+        if needs_checklist(card) or needs_links(card):
+            return False
     return True
+
+
+def needs_checklist(card):
+    """True when a planned card still needs its checklist.
+
+    Cards saved before 17 December 2026 have no "checklist" field. They are left as they are,
+    because GuestPulse never changes cards that already exist.
+    """
+    return card.get("checklist") in ("TO_ADD", "MISSING")
+
+
+def needs_links(card):
+    """True when a "Find the room" card still needs its links. Older cards have no "links" field."""
+    return card.get("links") in ("TO_ADD", "MISSING")
 
 
 def now():

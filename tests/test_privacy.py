@@ -40,3 +40,26 @@ def test_existing_sheet_is_never_overwritten(tmp_path):
     except SystemExit:
         pass
     assert sheet.read_text(encoding="utf-8") == "already typed approvals"
+
+
+# --- Privacy scan (decisions.md, 17 December 2026). All texts are made up. ---
+
+from src.privacy import count_removed, find_privacy_risks  # noqa: E402
+
+
+def scan(negative, positive=""):
+    return find_privacy_risks({"negative_review": negative, "positive_review": positive})
+
+
+def test_clean_review_passes_the_scan():
+    assert scan("The shower was cold", "Great location") == []
+
+
+def test_name_health_and_occasion_are_flagged():
+    assert scan("Our waiter was called Tom") == ["may contain a name"]
+    assert scan("I am allergic to nuts") == ["may contain a health detail"]
+    assert scan("We came for our anniversary") == ["may mention a private occasion"]
+
+
+def test_removed_details_are_counted():
+    assert count_removed({"negative_review": "room [REMOVED] was cold", "positive_review": "call [REMOVED]"}) == 2

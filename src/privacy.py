@@ -2,7 +2,9 @@
 
 The rules come from contracts.md, section 2 ("Privacy cleaning before the call").
 1. Python replaces email addresses, phone numbers and room numbers with [REMOVED].
-2. A person reads each cleaned review and approves it.
+2. Python scans the cleaned text for signs of personal information that simple code cannot
+   remove: names, health details and private occasions. A person approves the reviews that
+   passed in one step and decides on the flagged ones (decisions.md, 17 December 2026).
 3. A review that is not approved is never sent to the LLM (PRIVACY_HOLD).
 """
 
@@ -43,6 +45,35 @@ def clean_review(review):
         "negative_review": clean_for_llm(review["negative_review"]),
         "positive_review": clean_for_llm(review["positive_review"]),
     }
+
+
+# Signs that a review may still hold personal information. The scan is careful on purpose:
+# it flags too much rather than too little, and a person decides on every flagged review.
+NAME_PATTERN = re.compile(r"\b(name|named|called|mr|mrs|ms|miss|dr)\b", re.IGNORECASE)
+HEALTH_PATTERN = re.compile(
+    r"\b(pregnan\w*|allerg\w*|disab\w*|wheelchair|ill|illness|sick|hospital\w*|medic\w*|diabet\w*"
+    r"|asthma|surgery|injur\w*|coeliac|celiac|gluten)\b",
+    re.IGNORECASE,
+)
+OCCASION_PATTERN = re.compile(r"\b(honeymoon|anniversary|birthday|wedding|engaged|proposal|funeral)\b", re.IGNORECASE)
+
+
+def find_privacy_risks(cleaned):
+    """Reasons why a cleaned review should be checked by a person. An empty list means it passed."""
+    text = cleaned["negative_review"] + " " + cleaned["positive_review"]
+    reasons = []
+    if NAME_PATTERN.search(text):
+        reasons.append("may contain a name")
+    if HEALTH_PATTERN.search(text):
+        reasons.append("may contain a health detail")
+    if OCCASION_PATTERN.search(text):
+        reasons.append("may mention a private occasion")
+    return reasons
+
+
+def count_removed(cleaned):
+    """How many personal details privacy cleaning replaced with [REMOVED]."""
+    return (cleaned["negative_review"] + " " + cleaned["positive_review"]).count(REMOVED)
 
 
 def load_approvals(path):

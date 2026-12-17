@@ -15,11 +15,13 @@ REVIEW = {
     "score": 4.5,
     "negative_review": "The bathroom was dirty and the AC was broken",
     "positive_review": "Friendly staff",
+    "reservation_id": "R-1",  # the room is known, so these tests see only the team cards
 }
+ROOMS = {"R-1": "101"}
 
 
 def send(review, llm, trello, record):
-    return process_review(review, llm, trello, fake_list_ids(), None, wait_seconds=0, record=record)
+    return process_review(review, llm, trello, fake_list_ids(), None, wait_seconds=0, record=record, booking_rooms=ROOMS)
 
 
 class FailSecondCallOnce(FakeTrello):
@@ -36,12 +38,12 @@ def test_second_run_creates_no_new_cards_and_no_llm_call():
     trello = FakeTrello()
     record = DeliveryRecord()
     run("examples/input_valid.csv", live=False, sender=trello, wait_seconds=0, record=record)
-    assert len(trello.cards) == 3
+    assert len(trello.cards) == 4  # 3 team cards + 1 "Find the room" card
 
     llm = FakeLLM()
     entries, problems = run("examples/input_valid.csv", live=False, llm=llm, sender=trello, wait_seconds=0, record=record)
     assert [e["status"] for e in entries] == ["DUPLICATE", "DUPLICATE", "DUPLICATE"]
-    assert len(trello.cards) == 3  # still 3: no new card
+    assert len(trello.cards) == 4  # still 4: no new card
     assert llm.calls == 0  # no tokens spent on the second run
 
 
@@ -135,3 +137,50 @@ def test_dry_run_never_writes_the_real_record(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     run(valid, live=False, wait_seconds=0)
     assert not os.path.exists("data/delivery_record.json")
+
+
+def test_every_delivered_card_gets_the_checklist():
+    trello = FakeTrello()
+    send(REVIEW, FakeLLM(), trello, DeliveryRecord())
+    assert len(trello.checklists) == 2
+    for card in trello.cards:
+        assert trello.checklists[card["id"]][0] == "Check whether the problem still exists"
+
+
+def test_failed_checklist_is_added_next_run_without_a_new_card():
+    record = DeliveryRecord()
+    trello = FakeTrello(fail_with="checklist")
+    first = send(REVIEW, FakeLLM(), trello, record)
+    assert first["status"] == "DELIVERED"  # the cards exist, so they are never sent twice
+    assert "checklist missing" in first["message"]
+    assert len(trello.checklists) == 0
+
+    trello.checklist_fails = False  # Trello works again
+    llm = FakeLLM()
+    send(REVIEW, llm, trello, record)
+    assert len(trello.cards) == 2  # no new card
+    assert len(trello.checklists) == 2  # both checklists added now
+    assert llm.calls == 0
+    assert send(REVIEW, llm, trello, record)["status"] == "DUPLICATE"
+
+
+def test_old_cards_without_a_checklist_field_are_left_alone():
+    # Cards delivered before 17 December 2026 have no "checklist" field. They must not be changed.
+    record = DeliveryRecord()
+    record.reviews[REVIEW["review_id"]] = {
+        "row": 2, "no_action": False, "time": "2026-12-16T13:30:00",
+        "cards": [{"delivery_key": "x:climate", "category": "climate", "list": "Maintenance", "card": {},
+                   "status": "DELIVERED", "card_id": "6b0000000000000000000001", "time": "2026-12-16T13:30:00"}],
+    }
+    trello = FakeTrello()
+    assert send(REVIEW, FakeLLM(), trello, record)["status"] == "DUPLICATE"
+    assert trello.checklists == {}
+
+
+def test_cards_carry_a_due_date_and_two_labels():
+    trello = FakeTrello()
+    send(REVIEW, FakeLLM(), trello, DeliveryRecord())
+    for card in trello.cards:
+        assert card["due"].endswith("T17:00:00.000Z")
+        assert len(card["idLabels"]) == 2
+

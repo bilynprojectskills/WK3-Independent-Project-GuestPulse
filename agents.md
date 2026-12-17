@@ -44,17 +44,19 @@ Build these parts in this order. Do not start a part before the previous one wor
 | `agents.md` | This file | Exists |
 | `decisions.md` | Decision log | Exists |
 | `.gitignore` | Files that stay private | Exists |
+| `app.py` | Local web app: collects the inputs and calls `run()` | Exists |
 | `src/input_validation.py` | Load the CSV, check the fields, create `review_id` | Exists |
 | `src/privacy.py` | Remove contact details and room numbers, check approval | Exists |
 | `src/llm_transform.py` | Prompt and LLM call | Exists |
 | `src/output_validation.py` | Check the LLM answer and the planned cards | Exists |
+| `src/room_details.py` | Guest name, room number, room type and stay for the card | Exists |
 | `src/trello_client.py` | Mock and real Trello client | Exists |
 | `src/delivery_record.py` | Delivery record and duplicate control | Exists |
 | `src/integration.py` | Runs the full flow | Exists |
 | `src/prompt_check.py` | Tests the prompt on made-up reviews with known answers | Exists |
 | `src/evaluate.py` | Accuracy test on the 30 hand-labelled reviews | Exists |
 | `tests/` | Offline tests | Exists |
-| `examples/` | Made-up examples | Exists (input files, approval sheet, prompt test cases, one LLM answer, one Trello result) |
+| `examples/` | Made-up examples | Exists (input files, approval sheets, booking system export, prompt test cases, one LLM answer, one Trello result) |
 | `evidence/` | Results of successful and failed runs, without private data | Exists |
 | `requirements.txt` | Python packages | Exists |
 | `.env.example` | Names of environment variables, without values | Exists |
@@ -66,7 +68,7 @@ Update the State column when a file is created.
 
 Do not say that a command works until you have run it.
 
-Verified on 15 December 2026: setup, `python -m pytest` and `python -m src.trello_client --test-card`. Verified on 16 December 2026: the `--dry-run` command below, and `--test-board` with the made-up examples and with one approved real review.
+Verified on 15 December 2026: setup, `python -m pytest` and `python -m src.trello_client --test-card`. Verified on 16 December 2026: the `--dry-run` command below, and `--test-board` with the made-up examples and with one approved real review. Verified on 17 December 2026: `--setup-labels`, `--test-board` with labels, due date and checklist, and `--rooms` with the made-up booking system export.
 
 Set up in Git Bash:
 
@@ -86,6 +88,18 @@ Check the Trello connection with one made-up card. Each run creates a new card, 
 
 ```bash
 python -m src.trello_client --test-card
+```
+
+Create the labels on the test board. Run once; a second run creates nothing:
+
+```bash
+python -m src.trello_client --setup-labels
+```
+
+Start the local web app:
+
+```bash
+streamlit run app.py
 ```
 
 Run with made-up data and no real calls:
@@ -140,6 +154,7 @@ Rules:
 - Never put real review text in documents, tests, examples, logs or evidence. Use made-up text.
 - Never send a review to the LLM without privacy cleaning and the owner's approval.
 - Never commit the CSV files with real reviews.
+- Guest names and room numbers go only on the cards of the private board. Never send them to the LLM, and never put real ones in logs, evidence, tests or examples.
 
 ## 8. Rules for changing files
 
@@ -170,6 +185,21 @@ Do not build or add:
 - More than one hotel
 - Replies to guests
 - Assigning cards to named staff
-- Dashboards or a user interface
+- Dashboards, or putting the web app online. A local web app (`app.py`) is in scope since 17 December 2026.
 - Any destination other than the Trello test board
 - Model training
+
+## 11. Lessons learned (Day 3 to Day 5)
+
+These come from real runs. Follow them in later work.
+
+- **The LLM does not give the same answer every time.** With the same prompt, 6 of 30 reviews changed result between two runs. Run the prompt test cases at least twice before saying a prompt change works.
+- **A shorter prompt can lose a rule without anyone noticing.** Shortening the prompt dropped "water on the floor with no danger is plumbing". Every rule in the prompt needs at least one test case in `examples/prompt_test_cases.json`.
+- **Reject only what is unsafe.** Rejecting a whole answer because a category appeared twice lost 4 of 30 reviews. A repeat is now merged. An invented quote is still rejected, because that one is unsafe.
+- **Python can prove the quote, not the category.** No answer had an invented quote, but in run 1 the LLM chose different categories from the owner's labels for 8 of 30 reviews. That is why every card asks a person to investigate.
+- **Keep the official result.** The first evaluation run is the official result. A run made after a change is reported separately. Do not re-run to look for a better score.
+- **A timeout does not mean no card.** Trello may create the card and still time out. Search the board for the delivery key before sending again.
+- **Save the plan before sending.** Saving the planned cards before the first send means a restart sends only the missing cards and does not ask the LLM again.
+- **Only one live run at a time.** Two runs that write the same delivery record can overwrite each other's results. A live run now holds `data/run.lock`. Work in one editor window only.
+- **Check that secrets are safe before the repository is public.** Check the whole git history, not only the current files. Read `.env` only with a script that prints counts, never values.
+

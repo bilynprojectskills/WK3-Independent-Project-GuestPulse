@@ -20,3 +20,6 @@ logs/
 __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
+
+# Presentation material stays on this computer (owner decision, 17 December 2026)
+presentation/

@@ -134,6 +134,18 @@ class FakeLLM:
         ("noisy", "noise"),
         ("small", "room_size"),
         ("stolen", "security"),
+        # More keywords so the web app's Test mode gives a realistic result on the sample data.
+        ("missing", "security"),
+        ("disappeared", "security"),
+        ("stains", "cleanliness"),
+        ("reception", "check_in"),
+        ("eggs", "breakfast"),
+        ("smaller", "room_size"),
+        ("sign", "other"),
+        ("shower", "plumbing"),
+        ("toilet", "plumbing"),
+        ("heater", "climate"),
+        ("rude", "staff_service"),
     ]
 
     def __init__(self, answer_text=None):
