@@ -4,7 +4,7 @@ GuestPulse turns customer reviews into tasks for the right team. It finds the co
 
 This project tests the idea on one hotel, using real Booking.com reviews.
 
-**Presentation:** [GuestPulse-Presentation.pdf](live-demo/GuestPulse-Presentation.pdf)
+**Presentation:** [GuestPulse-Presentation.pdf](live-demo/GuestPulse-Presentation.pdf) (optional: [open the interactive version online](https://claude.ai/artifact/USGVAxYs9QGuFBNWtDmR7i))
 
 
 ## The problem
