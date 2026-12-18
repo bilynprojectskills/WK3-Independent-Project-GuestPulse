@@ -1,4 +1,4 @@
-# WK3 Independent Project | GuestPulse
+# Independent Project | GuestPulse
 
 GuestPulse turns customer reviews into tasks for the right team. It finds the complaints in each review and creates a Trello card for the team that should look into each one.
 
