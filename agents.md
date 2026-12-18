@@ -56,7 +56,8 @@ Build these parts in this order. Do not start a part before the previous one wor
 | `src/prompt_check.py` | Tests the prompt on made-up reviews with known answers | Exists |
 | `src/evaluate.py` | Accuracy test on the 30 hand-labelled reviews | Exists |
 | `tests/` | Offline tests | Exists |
-| `examples/` | Made-up examples | Exists (input files, approval sheets, booking system export, prompt test cases, one LLM answer, one Trello result) |
+| `examples/` | Made-up examples | Exists (input files, approval sheets, booking system export, prompt test cases, one LLM answer, one Trello result, live demo file `demo_live.csv` with its approval sheet) |
+| `live-demo/` | The project presentation as a PDF | Exists |
 | `evidence/` | Results of successful and failed runs, without private data | Exists |
 | `requirements.txt` | Python packages | Exists |
 | `.env.example` | Names of environment variables, without values | Exists |

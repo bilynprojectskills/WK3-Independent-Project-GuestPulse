@@ -4,6 +4,8 @@ GuestPulse turns customer reviews into tasks for the right team. It finds the co
 
 This project tests the idea on one hotel, using real Booking.com reviews.
 
+**Presentation:** [GuestPulse-Presentation.pdf](live-demo/GuestPulse-Presentation.pdf)
+
 
 ## The problem
 
@@ -179,12 +181,20 @@ The easiest way to run GuestPulse. It opens in the browser on your own computer:
 streamlit run app.py
 ```
 
+Then open <http://localhost:8501/>. This address works only on the computer that runs the app. GuestPulse is not hosted online.
+
+![GuestPulse web app, ready for a practice run](evidence/day5_2026-12-18_web_app.png)
+
 1. Choose sample data, or upload a review CSV.
    Sample data includes its booking system export. With your own files, add the export next to the reviews (optional), so cards show the guest's name and the exact room.
 2. Python removes emails, phones and room numbers and scans every review for names, health details and private occasions. Only the flagged reviews are shown; they stay on the computer unless you send them.
 3. Press one button to approve the rest and run, in Test mode (free) or Live mode. A live panel shows each review going through privacy, the AI, Python's checks, the team and priority, and Trello.
 
 The app calls the same `run()` as the command line, so every check, the duplicate control and the run lock work the same way. Uploaded files and the approval sheet are saved in `data/app/`, which stays private.
+
+The cards on the private Trello test board, 18 December 2026:
+
+![Trello test board with cards in each team's list](evidence/day5_2026-12-18_trello_board.png)
 
 ### Command line
 
@@ -256,7 +266,8 @@ A live run keeps a private delivery record in `data/delivery_record.json`, so ru
 | `src/evaluate.py` | Measures accuracy on the 30 hand-labelled reviews |
 | `tests/` | Automated tests |
 | `examples/` | Made-up inputs, their approval sheets, a made-up booking system export, prompt test cases, one real LLM answer and one real Trello result |
-| `evidence/` | Results of test runs, prompt tests and token use, without private data |
+| `live-demo/` | The project presentation as a PDF. All reviews, guest names and booking data in it are made up |
+| `evidence/` | Results of test runs, prompt tests and token use, and screenshots of the web app and the Trello board, without private data |
 | `requirements.txt` | Python packages with exact versions |
 | `.env.example` | Names of the settings, without values |
 

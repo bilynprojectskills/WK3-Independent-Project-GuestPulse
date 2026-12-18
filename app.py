@@ -33,6 +33,7 @@ SAMPLES = {
     "Practice: no hot water and rude reception": ("examples/practice_review.csv", BOOKING_EXAMPLE),
     "One review for every team (6 reviews)": ("examples/input_all_lists.csv", BOOKING_EXAMPLE),
     "Rooms from the booking system (2 reviews)": ("examples/input_room_example.csv", BOOKING_EXAMPLE),
+    "Live demo: 7 reviews, 2 with input problems": ("examples/demo_live.csv", BOOKING_EXAMPLE),
 }
 if os.path.exists("data/ParkGrand_100_rooms.csv"):
     SAMPLES["Real Kaggle reviews, private file (100 reviews)"] = ("data/ParkGrand_100_rooms.csv", None)
